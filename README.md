@@ -89,6 +89,7 @@ somame-local memory add "Invoices go out on the 25th" --folder ~/books
 somame-local routine add "weekdays 08:00" "List what came in overnight" --folder ~/books
 somame-local skill add month-end ./month-end.md --folder ~/books   # scanned first
 somame-local service install --folder ~/books -- --role bookkeeper  # starts at login
+somame-local desktop --folder ~/books                                # the office in a window
 somame-local update                                                  # is there a newer release?
 ```
 
@@ -98,10 +99,24 @@ somame-local update                                                  # is there 
   once when the office starts again.
 - **Skills** are refused if the scanner finds injection, exfiltration,
   destruction or evasion, the same rule Somame Cloud uses.
-- **Telegram and email** reach the office both ways when you set
-  `SOMAME_TELEGRAM_TOKEN` and `SOMAME_TELEGRAM_CHATS`, or the
-  `SOMAME_EMAIL_*` variables; approvals are answered with `yes 12` or
-  `no 12`. `SOMAME_SLACK_WEBHOOK` and `SOMAME_DISCORD_WEBHOOK` send notices.
+- **A desktop window**: `somame-local desktop` shows the conversation, asks
+  about waiting approvals with Approve and Decline, takes new requests, and
+  opens the web office. It is Tk, part of Python, on Windows, macOS and
+  Linux. Each release also attaches a single-file `somame-local` for each
+  system, for people who do not want to install Python.
+- **Telegram, Slack, Discord, WhatsApp and email** reach the office both
+  ways, each listening only to the people you list; approvals are answered
+  with `yes 12` or `no 12`.
+
+  | Channel | Set | Notes |
+  | --- | --- | --- |
+  | Telegram | `SOMAME_TELEGRAM_TOKEN`, `SOMAME_TELEGRAM_CHATS` | Polled |
+  | Slack | `SOMAME_SLACK_TOKEN` (bot, `channels:history`, `chat:write`), `SOMAME_SLACK_CHANNEL`, `SOMAME_SLACK_USERS` | Polled every 15 seconds |
+  | Discord | `SOMAME_DISCORD_TOKEN` (bot, Message Content intent on), `SOMAME_DISCORD_CHANNEL`, `SOMAME_DISCORD_USERS` | Polled every 10 seconds |
+  | WhatsApp | `SOMAME_WHATSAPP_TOKEN`, `_PHONE_ID`, `_VERIFY`, `_APP_SECRET`, `_ALLOWED` | Meta delivers to `/channels/whatsapp`, so the office needs a public HTTPS address (a tunnel is enough); every delivery's signature is checked |
+  | Email | `SOMAME_EMAIL_IMAP`, `_SMTP`, `_USER`, `_PASSWORD`, `_ALLOWED` | Checked every minute |
+
+  `SOMAME_SLACK_WEBHOOK` and `SOMAME_DISCORD_WEBHOOK` still send notices only.
 - **Screen and voice**: share one frame of a window with the specialist (the
   browser asks first), or speak a request.
 - **Restarts lose nothing**: requests left unanswered run again.
@@ -319,6 +334,8 @@ src/somame_local/
   session.py      the specialist: model proposes, gate decides, you answer
   cloud.py        optional oversight from a Somame Cloud workspace
   office.py       the web office: the same specialist in a browser
+  desktop.py      somame-local desktop: the office in a native window
+  channels.py     Telegram, Slack, Discord, WhatsApp and email, both ways
   store.py        the office's conversation and approvals: SQLite or PostgreSQL
   roles.py        the workspace's catalogue, kept on this machine
   cli.py          somame-local in the terminal
@@ -326,7 +343,7 @@ install/
   raspberry-pi.sh the web office as a service on a Pi or any Debian machine
 ports/micropython/
   somame_gate.py  the gate on a microcontroller, decided exactly as gate.py decides
-tests/            165 tests: no network beyond localhost; PostgreSQL when given one
+tests/             tests: no network beyond localhost; PostgreSQL when given one
 docs/
   ARCHITECTURE.md how the modules fit together
 .github/

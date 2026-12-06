@@ -117,6 +117,8 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
     stop = threading.Event()
     for channel in channels.from_environment(dict(os.environ), office.request, office.answer):
         office.listeners.append(channel.notify)
+        if hasattr(channel, "handle"):
+            office.webhooks[channel.route] = channel.handle
         if hasattr(channel, "run"):
             threading.Thread(target=channel.run, args=(stop,), daemon=True).start()
         print(f"  Listening on {type(channel).__name__}.")

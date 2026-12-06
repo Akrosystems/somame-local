@@ -94,6 +94,9 @@ class Office:
         self._requests: queue.Queue[tuple[str, str, dict[str, str] | None] | None] = queue.Queue()
         #: Channels (Telegram, email, webhooks) hear replies and approvals here.
         self.listeners: list[Callable[[str, dict[str, Any]], None]] = []
+        #: Channels a provider delivers to (WhatsApp), by path. Each checks
+        #: its own signature; the office's token is not theirs to know.
+        self.webhooks: dict[str, Callable[..., tuple[int, str]]] = {}
         self.memory = Memory(folder) if folder else None
         self.routines = Routines(folder) if folder else None
         self.skills = Skills(folder) if folder else None
@@ -304,7 +307,23 @@ def _handler(office: Office) -> type[BaseHTTPRequestHandler]:
                 return None
             return body
 
+        def _webhook(self, method: str) -> bool:
+            parts = urlsplit(self.path)
+            handle = office.webhooks.get(parts.path)
+            if handle is None:
+                return False
+            length = int(self.headers.get("Content-Length") or 0)
+            if length > BODY_LIMIT:
+                self._json(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, {"detail": "Too large."})
+                return True
+            body = self.rfile.read(length) if length else b""
+            status, text = handle(method, parse_qs(parts.query), self.headers, body)
+            self._send(status, text.encode(), "text/plain; charset=utf-8")
+            return True
+
         def do_GET(self) -> None:
+            if self._webhook("GET"):
+                return
             parts = urlsplit(self.path)
             if parts.path == "/":
                 self._send(HTTPStatus.OK, PAGE.encode(), "text/html; charset=utf-8")
@@ -341,6 +360,8 @@ def _handler(office: Office) -> type[BaseHTTPRequestHandler]:
                 self._json(HTTPStatus.NOT_FOUND, {"detail": "Not here."})
 
         def do_POST(self) -> None:
+            if self._webhook("POST"):
+                return
             path = urlsplit(self.path).path
             if not self._allowed():
                 self._json(HTTPStatus.UNAUTHORIZED, {"detail": "This needs the office's token."})

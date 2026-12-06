@@ -18,9 +18,16 @@ in any release.
 - **Skills, scanned first.** `somame-local skill add NAME FILE` adds
   instructions after the same scanner Somame Cloud uses refuses injection,
   exfiltration, destruction and evasion; skills are re-scanned on every use.
-- **Telegram and email, both ways.** Requests from the chats and senders you
-  list, replies sent back, and approvals answered with `yes 12` or `no 12`.
-  Slack and Discord get notices through incoming webhooks.
+- **Telegram, Slack, Discord, WhatsApp and email, both ways.** Requests
+  from the people you list, replies sent back, and approvals answered with
+  `yes 12` or `no 12`. Slack and Discord are polled through a bot in one
+  channel; WhatsApp (Meta's Cloud API) delivers to `/channels/whatsapp` on
+  the office, and a delivery without a valid signature is refused. Slack
+  and Discord incoming webhooks still send notices.
+- **A desktop window.** `somame-local desktop` opens the office in a native
+  Tk window: the conversation, waiting approvals with Approve and Decline,
+  a request box, and a button for the web office. Each tagged release also
+  attaches single-file builds for Windows, macOS and Linux.
 - **Screen and voice in the office.** Share one frame of a window or screen
   with the specialist (the browser asks first), and speak a request where
   the browser supports speech. Images reach Anthropic and
