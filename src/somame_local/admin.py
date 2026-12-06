@@ -29,7 +29,7 @@ from .memory import Memory
 from .routines import Routines
 from .skills import SkillRefused, Skills
 
-COMMANDS = ("memory", "routine", "skill", "service", "update")
+COMMANDS = ("memory", "routine", "skill", "service", "update", "conform")
 LABEL = "ai.somame.local"
 
 
@@ -195,6 +195,10 @@ def main(argv: list[str]) -> int:
     command, rest = argv[0], argv[1:]
     if command == "update":
         return update()
+    if command == "conform":
+        from .conformance import main as conform
+
+        return conform(["conform", *rest])
     office_args: list[str] = []
     if "--" in rest:
         cut = rest.index("--")

@@ -1,0 +1,978 @@
+{
+ "specification": "Somame Supervised Work",
+ "version": "1.0",
+ "cases": [
+  {
+   "action": "read",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "read",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "draft",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "inert"
+  },
+  {
+   "action": "create",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "create",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "create",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "create",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "create",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "create",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "create",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "create",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "create",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "create",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "create",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "create",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "update",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "update",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "update",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "update",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "update",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "update",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "update",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "update",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "update",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "update",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "update",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "update",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "delete",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "delete",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "delete",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "delete",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "delete",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "move_money",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "publish_external",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "change_access",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "mandatory"
+  },
+  {
+   "action": "execute",
+   "reversibility": "reversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "execute",
+   "reversibility": "reversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "execute",
+   "reversibility": "reversible",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "execute",
+   "reversibility": "reversible",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "execute",
+   "reversibility": "costly",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "execute",
+   "reversibility": "costly",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "execute",
+   "reversibility": "costly",
+   "level": 2,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "execute",
+   "reversibility": "costly",
+   "level": 3,
+   "allowed": true,
+   "needs_human": false,
+   "blocked": false,
+   "rule": "supervision"
+  },
+  {
+   "action": "execute",
+   "reversibility": "irreversible",
+   "level": 0,
+   "allowed": false,
+   "needs_human": false,
+   "blocked": true,
+   "rule": "read_only"
+  },
+  {
+   "action": "execute",
+   "reversibility": "irreversible",
+   "level": 1,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "execute",
+   "reversibility": "irreversible",
+   "level": 2,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  },
+  {
+   "action": "execute",
+   "reversibility": "irreversible",
+   "level": 3,
+   "allowed": false,
+   "needs_human": true,
+   "blocked": false,
+   "rule": "irreversible"
+  }
+ ]
+}

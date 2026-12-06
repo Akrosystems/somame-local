@@ -240,3 +240,16 @@ def test_memory_and_routines_from_the_terminal(
         == 0
     )
     assert "weekly mon 09:00" in capsys.readouterr().out
+
+
+def test_the_published_conformance_cases_are_this_gate() -> None:
+    from somame_local.conformance import check, document
+
+    assert check(Path("spec/conformance.json")) == []
+    rows = document()["cases"]
+    mandatory = [
+        r
+        for r in rows
+        if r["action"] in ("delete", "move_money", "publish_external", "change_access")
+    ]
+    assert mandatory and all(r["needs_human"] for r in mandatory)
