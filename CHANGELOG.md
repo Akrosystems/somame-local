@@ -4,6 +4,34 @@ All notable changes to Somame Local (called Somame Core before 0.2.0). The
 mandatory escalation set has not changed in any release and will not shrink
 in any release.
 
+## 0.3.0
+
+### Added
+
+- **Memory you can see and edit.** `.somame/memory.json` holds what the
+  specialist was asked to remember; every request starts with it. Change or
+  forget any note from the office page or `somame-local memory`.
+- **Routines.** Requests on a schedule (`hourly`, `every N minutes`,
+  `daily HH:MM`, `weekdays HH:MM`, `weekly mon HH:MM`), from the office page
+  or `somame-local routine`. A routine missed while the machine was off runs
+  once when the office starts again.
+- **Skills, scanned first.** `somame-local skill add NAME FILE` adds
+  instructions after the same scanner Somame Cloud uses refuses injection,
+  exfiltration, destruction and evasion; skills are re-scanned on every use.
+- **Telegram and email, both ways.** Requests from the chats and senders you
+  list, replies sent back, and approvals answered with `yes 12` or `no 12`.
+  Slack and Discord get notices through incoming webhooks.
+- **Screen and voice in the office.** Share one frame of a window or screen
+  with the specialist (the browser asks first), and speak a request where
+  the browser supports speech. Images reach Anthropic and
+  OpenAI-compatible vision models.
+- **Runs as a service.** `somame-local service install` starts the office at
+  login and restarts it if it stops (systemd user unit, launchd agent, or a
+  Windows Task Scheduler task); `somame-local update` says whether a newer
+  release is on PyPI.
+- **Requests survive a restart.** Requests left unanswered when the office
+  stopped run again when it starts.
+
 ## 0.2.0
 
 ### Changed

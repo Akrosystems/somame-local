@@ -33,9 +33,12 @@ from urllib.parse import parse_qs, urlsplit
 
 from .cloud import Disconnected
 from .gate import Decision
+from .memory import Memory
 from .model import ModelError
+from .routines import Routines
 from .runtime import Intent
 from .session import Specialist
+from .skills import SkillRefused, Skills
 from .store import Store
 
 #: How long a held action waits for someone in the office.
@@ -78,6 +81,8 @@ class Office:
         token: str,
         *,
         wait_seconds: float = WAIT_SECONDS,
+        folder: Path | None = None,
+        tick_seconds: float = 30.0,
     ) -> None:
         self.store = store
         self.token = token
@@ -86,13 +91,67 @@ class Office:
         self.stopped = ""
         self._held: dict[int, _Held] = {}
         self._lock = threading.Lock()
-        self._requests: queue.Queue[tuple[str, str] | None] = queue.Queue()
+        self._requests: queue.Queue[tuple[str, str, dict[str, str] | None] | None] = queue.Queue()
+        #: Channels (Telegram, email, webhooks) hear replies and approvals here.
+        self.listeners: list[Callable[[str, dict[str, Any]], None]] = []
+        self.memory = Memory(folder) if folder else None
+        self.routines = Routines(folder) if folder else None
+        self.skills = Skills(folder) if folder else None
         # Anything left pending by an office that stopped is not coming back.
         for old in store.approvals("pending"):
             store.answer_approval(int(old["id"]), "expired", "nobody: the office restarted")
         self.specialist = make(self._ask, self._notice)
         self._worker = threading.Thread(target=self._work, name="somame-office", daemon=True)
         self._worker.start()
+        self._resume()
+        self._ticker: threading.Thread | None = None
+        if self.routines is not None:
+            self._tick_seconds = tick_seconds
+            self._ticker = threading.Thread(target=self._tick, name="somame-routines", daemon=True)
+            self._ticker.start()
+
+    def context(self) -> str:
+        """Memory and skills, added to every request."""
+        return (self.memory.prompt() if self.memory else "") + (
+            self.skills.prompt() if self.skills else ""
+        )
+
+    def _tell(self, kind: str, data: dict[str, Any]) -> None:
+        for listener in list(self.listeners):
+            try:
+                listener(kind, data)
+            except Exception as exc:  # noqa: BLE001 - a broken channel must not stop the office
+                self.store.add_message("notice", "somame-local", f"A channel failed: {exc}")
+
+    def _resume(self) -> None:
+        """Requests that had no answer when the office stopped run again."""
+        pending: list[dict[str, Any]] = []
+        for message in self.store.messages(limit=200):
+            if message["role"] == "person":
+                pending.append(message)
+            else:
+                pending = []
+        if pending:
+            self._notice(
+                f"Resuming {len(pending)} request(s) left unanswered when the office stopped."
+            )
+            for message in pending:
+                self._requests.put((str(message["text"]), str(message["author"]), None))
+
+    def _tick(self) -> None:
+        stop = threading.Event()
+        while not stop.wait(self._tick_seconds):
+            self.run_due()
+
+    def run_due(self) -> int:
+        """Queue every routine whose time has come; a routine missed while the
+        machine was off runs once."""
+        if self.routines is None or self.stopped:
+            return 0
+        due = self.routines.due()
+        for routine in due:
+            self.request(routine["request"], f"routine {routine['id']} ({routine['schedule']})")
+        return len(due)
 
     # --- What the specialist calls -------------------------------------
 
@@ -106,6 +165,15 @@ class Office:
         held = _Held()
         with self._lock:
             self._held[approval_id] = held
+        self._tell(
+            "approval",
+            {
+                "id": approval_id,
+                "tool": intent.tool,
+                "target": intent.target or "",
+                "reason": decision.reason,
+            },
+        )
         answered = held.event.wait(self.wait_seconds)
         with self._lock:
             self._held.pop(approval_id, None)
@@ -116,9 +184,10 @@ class Office:
 
     # --- What people do -------------------------------------------------
 
-    def request(self, text: str, by: str) -> None:
-        self.store.add_message("person", by, text)
-        self._requests.put((text, by))
+    def request(self, text: str, by: str, image: dict[str, str] | None = None) -> None:
+        shown = text + ("\n[with a picture they shared]" if image else "")
+        self.store.add_message("person", by, shown)
+        self._requests.put((text, by, image))
 
     def answer(self, approval_id: int, approve: bool, by: str) -> bool:
         """The first answer counts. False if it was not waiting."""
@@ -136,11 +205,12 @@ class Office:
             item = self._requests.get()
             if item is None:
                 return
-            text, by = item
+            text, by, image = item
             self.busy = True
             try:
-                reply = self.specialist.handle(f"(From {by}) {text}")
+                reply = self.specialist.handle(f"(From {by}) {text}", image)
                 self.store.add_message("specialist", self.role, reply)
+                self._tell("reply", {"to": by, "request": text, "text": reply})
             except Disconnected as exc:
                 self.stopped = str(exc)
                 self._notice(f"{exc} The office no longer takes requests.")
@@ -261,6 +331,12 @@ def _handler(office: Office) -> type[BaseHTTPRequestHandler]:
                 self._json(HTTPStatus.OK, office.store.approvals(limit=50))
             elif parts.path == "/api/audit":
                 self._json(HTTPStatus.OK, office.audit())
+            elif parts.path == "/api/memory":
+                self._json(HTTPStatus.OK, office.memory.items() if office.memory else [])
+            elif parts.path == "/api/routines":
+                self._json(HTTPStatus.OK, office.routines.items() if office.routines else [])
+            elif parts.path == "/api/skills":
+                self._json(HTTPStatus.OK, office.skills.names() if office.skills else [])
             else:
                 self._json(HTTPStatus.NOT_FOUND, {"detail": "Not here."})
 
@@ -286,6 +362,58 @@ def _handler(office: Office) -> type[BaseHTTPRequestHandler]:
                     return
                 office.request(text[:20_000], by)
                 self._json(HTTPStatus.ACCEPTED, {"queued": True})
+                return
+            if path == "/api/look":
+                image = body.get("image") or {}
+                media = str(image.get("media_type") or "")
+                data = str(image.get("data") or "")
+                if media not in ("image/png", "image/jpeg") or not data or len(data) > 8_000_000:
+                    self._json(
+                        HTTPStatus.BAD_REQUEST, {"detail": "Share a PNG or JPEG under 6 MB."}
+                    )
+                    return
+                text = str(body.get("text") or "Look at what I am sharing.").strip()[:4000]
+                office.request(text, by, {"media_type": media, "data": data})
+                self._json(HTTPStatus.ACCEPTED, {"queued": True})
+                return
+            if path.startswith("/api/memory") and office.memory is not None:
+                tail = path.removeprefix("/api/memory").strip("/")
+                try:
+                    if not tail:
+                        item = office.memory.add(str(body.get("text") or ""), by)
+                        self._json(HTTPStatus.CREATED, item)
+                    elif tail.endswith("/forget"):
+                        done = office.memory.forget(int(tail.split("/")[0]))
+                        self._json(HTTPStatus.OK if done else HTTPStatus.NOT_FOUND, {"done": done})
+                    else:
+                        done = office.memory.update(int(tail), str(body.get("text") or ""))
+                        self._json(HTTPStatus.OK if done else HTTPStatus.NOT_FOUND, {"done": done})
+                except ValueError as exc:
+                    self._json(HTTPStatus.BAD_REQUEST, {"detail": str(exc)})
+                return
+            if path.startswith("/api/routines") and office.routines is not None:
+                tail = path.removeprefix("/api/routines").strip("/")
+                try:
+                    if not tail:
+                        item = office.routines.add(
+                            str(body.get("schedule") or ""), str(body.get("request") or ""), by
+                        )
+                        self._json(HTTPStatus.CREATED, item)
+                    else:
+                        done = office.routines.remove(int(tail.split("/")[0]))
+                        self._json(HTTPStatus.OK if done else HTTPStatus.NOT_FOUND, {"done": done})
+                except ValueError as exc:
+                    self._json(HTTPStatus.BAD_REQUEST, {"detail": str(exc)})
+                return
+            if path == "/api/skills" and office.skills is not None:
+                try:
+                    notes = office.skills.add(
+                        str(body.get("name") or ""), str(body.get("text") or "")
+                    )
+                except SkillRefused as exc:
+                    self._json(HTTPStatus.BAD_REQUEST, {"detail": str(exc)})
+                    return
+                self._json(HTTPStatus.CREATED, {"added": True, "notes": notes})
                 return
             if path.startswith("/api/approvals/"):
                 try:
@@ -341,8 +469,22 @@ PAGE = """<!doctype html>
     <form id="ask">
       <input id="who" placeholder="Your name" maxlength="80" required>
       <textarea id="text" rows="3" placeholder="What should it do?" required></textarea>
-      <button type="submit">Send</button>
+      <div class="row">
+        <button type="submit">Send</button>
+        <button type="button" class="quiet" id="speak" hidden>Speak</button>
+        <button type="button" class="quiet" id="screen">Share my screen once</button>
+      </div>
     </form>
+    <details><summary>What it remembers</summary>
+      <ol id="memory" class="list"></ol>
+      <form id="remember"><input id="note" placeholder="Something to remember" maxlength="500">
+      <button type="submit" class="quiet">Remember</button></form>
+    </details>
+    <details><summary>Routines</summary>
+      <ol id="routines" class="list"></ol>
+      <form id="routine"><input id="when" placeholder="weekdays 08:00">
+      <input id="what" placeholder="What it should do then"><button type="submit" class="quiet">Add</button></form>
+    </details>
     <details><summary>Audit log</summary><ol id="audit" class="audit"></ol></details>
   </section>
 </main>
@@ -374,6 +516,7 @@ button.quiet{background:transparent;color:var(--bone);border:1px solid var(--edg
 .held pre,code{font-family:var(--mono);font-size:12.5px}.held pre{white-space:pre-wrap;max-height:260px;overflow:auto;
 background:var(--soil);padding:8px;border-radius:6px}.row{display:flex;gap:8px}
 .audit{font-family:var(--mono);font-size:12px;color:var(--dust)}details{margin-top:18px}
+.list{padding-left:18px}.list button{margin-left:8px;padding:2px 8px;font-size:12px}
 """
 
 SCRIPT = r"""(() => {
@@ -443,7 +586,56 @@ SCRIPT = r"""(() => {
     try { await api('/api/requests', { text: $('text').value, by: who() }); $('text').value = ''; } catch (e) { alert(e.message); }
     refresh();
   };
+  async function lists() {
+    const memory = $('memory'); memory.replaceChildren();
+    for (const m of await api('/api/memory')) {
+      const li = el('li', '', m.text + ' ');
+      const b = el('button', 'quiet', 'Forget');
+      b.onclick = async () => { await api('/api/memory/' + m.id + '/forget', { by: who() || 'you' }); lists(); };
+      li.append(b); memory.append(li);
+    }
+    const routines = $('routines'); routines.replaceChildren();
+    for (const r of await api('/api/routines')) {
+      const li = el('li', '', r.schedule + ': ' + r.request + ' ');
+      const b = el('button', 'quiet', 'Remove');
+      b.onclick = async () => { await api('/api/routines/' + r.id + '/remove', { by: who() || 'you' }); lists(); };
+      li.append(b); routines.append(li);
+    }
+  }
+  $('remember').onsubmit = async (event) => {
+    event.preventDefault();
+    try { await api('/api/memory', { text: $('note').value, by: who() || 'you' }); $('note').value = ''; } catch (e) { alert(e.message); }
+    lists();
+  };
+  $('routine').onsubmit = async (event) => {
+    event.preventDefault();
+    try { await api('/api/routines', { schedule: $('when').value, request: $('what').value, by: who() || 'you' }); $('what').value = ''; } catch (e) { alert(e.message); }
+    lists();
+  };
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (Recognition) {
+    $('speak').hidden = false;
+    $('speak').onclick = () => {
+      const r = new Recognition(); r.lang = navigator.language || 'en-GB';
+      r.onresult = (e) => { $('text').value = ($('text').value + ' ' + e.results[0][0].transcript).trim(); };
+      r.start();
+    };
+  }
+  $('screen').onclick = async () => {
+    if (!who()) { $('who').focus(); return; }
+    // The browser asks you which window or screen to share; one frame is taken and the stream stops.
+    const stream = await navigator.mediaDevices.getDisplayMedia({ video: true });
+    const video = document.createElement('video'); video.srcObject = stream; await video.play();
+    const canvas = document.createElement('canvas'); canvas.width = video.videoWidth; canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    stream.getTracks().forEach((t) => t.stop());
+    const data = canvas.toDataURL('image/jpeg', 0.8).split(',')[1];
+    const text = $('text').value.trim() || 'Look at what I am sharing and tell me what you see.';
+    try { await api('/api/look', { text, by: who(), image: { media_type: 'image/jpeg', data } }); $('text').value = ''; } catch (e) { alert(e.message); }
+    refresh();
+  };
   refresh();
+  lists().catch(() => {});
   setInterval(() => refresh().catch(() => {}), 2500);
 })();
 """

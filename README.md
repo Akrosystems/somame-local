@@ -75,6 +75,32 @@ Nobody answering in 15 minutes is a refusal.
   in PostgreSQL: `pip install "somame-local[postgres]"` and
   `--database postgresql://...`.
 
+## Your assistant, day to day
+
+The office does more than answer the request in front of it:
+
+```bash
+somame-local memory add "Invoices go out on the 25th" --folder ~/books
+somame-local routine add "weekdays 08:00" "List what came in overnight" --folder ~/books
+somame-local skill add month-end ./month-end.md --folder ~/books   # scanned first
+somame-local service install --folder ~/books -- --role bookkeeper  # starts at login
+somame-local update                                                  # is there a newer release?
+```
+
+- **Memory** is a file you can read: every request starts with it, and you
+  change or forget any note from the office page or the terminal.
+- **Routines** run on a schedule; one missed while the machine was off runs
+  once when the office starts again.
+- **Skills** are refused if the scanner finds injection, exfiltration,
+  destruction or evasion, the same rule Somame Cloud uses.
+- **Telegram and email** reach the office both ways when you set
+  `SOMAME_TELEGRAM_TOKEN` and `SOMAME_TELEGRAM_CHATS`, or the
+  `SOMAME_EMAIL_*` variables; approvals are answered with `yes 12` or
+  `no 12`. `SOMAME_SLACK_WEBHOOK` and `SOMAME_DISCORD_WEBHOOK` send notices.
+- **Screen and voice**: share one frame of a window with the specialist (the
+  browser asks first), or speak a request.
+- **Restarts lose nothing**: requests left unanswered run again.
+
 ## On a Raspberry Pi
 
 ```bash

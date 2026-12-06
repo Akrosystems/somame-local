@@ -80,7 +80,25 @@ class Anthropic:
     def _messages(self, turns: list[Turn]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = []
         for turn in turns:
-            if turn["role"] == "user":
+            if turn["role"] == "user" and turn.get("image"):
+                image = turn["image"]
+                out.append(
+                    {
+                        "role": "user",
+                        "content": [
+                            {
+                                "type": "image",
+                                "source": {
+                                    "type": "base64",
+                                    "media_type": image["media_type"],
+                                    "data": image["data"],
+                                },
+                            },
+                            {"type": "text", "text": turn["text"]},
+                        ],
+                    }
+                )
+            elif turn["role"] == "user":
                 out.append({"role": "user", "content": turn["text"]})
             elif turn["role"] == "assistant":
                 blocks: list[dict[str, Any]] = []
@@ -144,7 +162,19 @@ class OpenAICompatible:
     def _messages(self, system: str, turns: list[Turn]) -> list[dict[str, Any]]:
         out: list[dict[str, Any]] = [{"role": "system", "content": system}]
         for turn in turns:
-            if turn["role"] == "user":
+            if turn["role"] == "user" and turn.get("image"):
+                image = turn["image"]
+                url = f"data:{image['media_type']};base64,{image['data']}"
+                out.append(
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": turn["text"]},
+                            {"type": "image_url", "image_url": {"url": url}},
+                        ],
+                    }
+                )
+            elif turn["role"] == "user":
                 out.append({"role": "user", "content": turn["text"]})
             elif turn["role"] == "assistant":
                 message: dict[str, Any] = {"role": "assistant", "content": turn.get("text") or ""}

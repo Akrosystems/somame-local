@@ -35,10 +35,11 @@ import argparse
 import json
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
-from . import __version__, checks
+from . import __version__, admin, channels, checks
 from .audit import AuditLog, TamperDetected
 from .cloud import Cloud, CloudError, Disconnected
 from .gate import Decision, SupervisionLevel
@@ -95,6 +96,8 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
     store = open_store(args.database, folder, folder.name)
     token = office_token(folder)
 
+    holder: dict[str, Office] = {}
+
     def make(ask: Any, notice: Any) -> Specialist:
         return Specialist(
             _model(args),
@@ -106,9 +109,17 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
             ask=ask,
             cloud=cloud,
             notice=notice,
+            context=lambda: holder["office"].context() if "office" in holder else "",
         )
 
-    office = Office(make, store, token)
+    office = Office(make, store, token, folder=folder)
+    holder["office"] = office
+    stop = threading.Event()
+    for channel in channels.from_environment(dict(os.environ), office.request, office.answer):
+        office.listeners.append(channel.notify)
+        if hasattr(channel, "run"):
+            threading.Thread(target=channel.run, args=(stop,), daemon=True).start()
+        print(f"  Listening on {type(channel).__name__}.")
     try:
         server = serve(office, args.host, args.port)
     except OSError as exc:
@@ -128,6 +139,7 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
     except KeyboardInterrupt:
         print()
     finally:
+        stop.set()
         server.server_close()
         office.close()
         store.close()
@@ -159,6 +171,8 @@ def main(argv: list[str] | None = None) -> int:
     given = sys.argv[1:] if argv is None else argv
     if given and given[0] in checks.COMMANDS:
         return checks.main(given)
+    if given and given[0] in admin.COMMANDS:
+        return admin.main(given)
     parser = argparse.ArgumentParser(prog="somame-local", description=__doc__.split("\n\n")[0])
     parser.add_argument("--folder", type=Path, default=Path.cwd(), help="Where it works.")
     parser.add_argument("--role", default="general assistant", help="What it does.")

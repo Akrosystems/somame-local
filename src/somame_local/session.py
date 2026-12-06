@@ -67,6 +67,7 @@ class Specialist:
         ask: Ask,
         cloud: Cloud | None = None,
         notice: Callable[[str], None] = lambda message: None,
+        context: Callable[[], str] | None = None,
     ) -> None:
         self.model = model
         self.role, self.standard = role, standard
@@ -75,6 +76,8 @@ class Specialist:
         self.ask = ask
         self.cloud = cloud
         self.notice = notice
+        #: Memory and skills, read fresh for every request.
+        self.context = context
         self._unsent = False
         self._told_broken = False
         if cloud is not None:
@@ -153,12 +156,17 @@ class Specialist:
         answer = self.ask(intent, decision)
         return answer if isinstance(answer, tuple) else (answer, "you")
 
-    def handle(self, request: str) -> str:
+    def handle(self, request: str, image: dict[str, str] | None = None) -> str:
         """Do what was asked, as far as the gate and you allow. Returns the
-        specialist's answer."""
-        self.turns.append({"role": "user", "text": request})
+        specialist's answer. ``image`` is a picture you chose to share
+        ({"media_type", "data"} in base64), such as a screenshot."""
+        turn: Turn = {"role": "user", "text": request}
+        if image:
+            turn["image"] = image
+        self.turns.append(turn)
+        system = self.system + (self.context() if self.context else "")
         for _ in range(MAX_STEPS):
-            reply = self.model.complete(self.system, self.turns, self.specs)
+            reply = self.model.complete(system, self.turns, self.specs)
             self.turns.append({"role": "assistant", "text": reply.text, "calls": reply.calls})
             if not reply.calls:
                 self._checkpoint()

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "somame-local"
-version = "0.2.0"
+version = "0.3.0"
 description = "Somame Local: one supervised AI specialist on your own machine, under a write gate that always returns deleting, paying, publishing and changing access to a person. Provenance, a hash-chained audit log and a web office included."
 readme = "README.md"
 license = { file = "LICENSE" }
