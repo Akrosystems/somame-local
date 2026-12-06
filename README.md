@@ -343,7 +343,7 @@ install/
   raspberry-pi.sh the web office as a service on a Pi or any Debian machine
 ports/micropython/
   somame_gate.py  the gate on a microcontroller, decided exactly as gate.py decides
-tests/             tests: no network beyond localhost; PostgreSQL when given one
+tests/            181 tests: no network beyond localhost; PostgreSQL when given one
 docs/
   ARCHITECTURE.md how the modules fit together
 .github/
