@@ -32,7 +32,12 @@ dependencies, so you can read exactly what it may do without you:
 somame-local gate                 # the full decision table, every action at every level
 somame-local demo                 # an agent on the most permissive setting tries to delete something
 somame-local verify audit.jsonl   # check a hash-chained audit log, one exported from Somame Cloud too
+somame-local conform spec/conformance.json   # check the gate against the published cases
 ```
+
+The rules are also an open specification any system can implement:
+[`spec/SUPERVISED-WORK.md`](spec/SUPERVISED-WORK.md), with 108 conformance
+cases in [`spec/conformance.json`](spec/conformance.json).
 
 The name is from the Ghanaian *"soma me"*: "send me".
 
@@ -308,6 +313,7 @@ src/somame_local/
   metrics.py      summarise() and the honest-reporting rules
   audit.py        hash-chained append-only log
   checks.py       somame-local gate, demo and verify
+  conformance.py  somame-local conform: the gate against spec/conformance.json
   workspace.py    the folder fence and the specialist's tools
   model.py        Anthropic and OpenAI-compatible models, stdlib only
   session.py      the specialist: model proposes, gate decides, you answer

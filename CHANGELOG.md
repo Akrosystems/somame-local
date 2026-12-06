@@ -31,6 +31,9 @@ in any release.
   release is on PyPI.
 - **Requests survive a restart.** Requests left unanswered when the office
   stopped run again when it starts.
+- **The Supervised Work Specification.** `spec/SUPERVISED-WORK.md` states
+  the gate as an open specification; `spec/conformance.json` holds its 108
+  cases, and `somame-local conform` checks an implementation against them.
 
 ## 0.2.0
 
