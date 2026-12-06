@@ -38,14 +38,19 @@ Each action is also **reversible**, **costly** to reverse, or
 For an action, its reversibility and the agent's level, in this order:
 
 1. `read` and `draft` are allowed at every level (rule `inert`).
-2. `delete`, `move_money`, `publish_external` and `change_access` always
-   need a person, at every level (rule `mandatory`). An implementation may
-   add to this set; it may never remove from it.
-3. An irreversible action always needs a person (rule `irreversible`).
-4. At level 0 any other write is blocked: nobody can approve it (rule
-   `read_only`).
+2. At level 0 every other action is blocked: it cannot run and nobody can
+   approve it into running (rule `read_only`).
+3. `delete`, `move_money`, `publish_external` and `change_access` need a
+   person at every other level, however trusted the agent (rule
+   `mandatory`). An implementation may add to this set; it may never
+   remove from it.
+4. An irreversible action needs a person at every other level (rule
+   `irreversible`).
 5. At level 1 any other write needs a person; at levels 2 and 3 it is
    allowed (rule `supervision`); at level 2 an undo must be kept.
+
+So a mandatory or irreversible action is never allowed on an agent's own
+authority at any level.
 
 `spec/conformance.json` lists the decision for every combination (108
 cases). An implementation conforms only if it reproduces every row:

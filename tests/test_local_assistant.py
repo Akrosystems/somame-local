@@ -252,4 +252,6 @@ def test_the_published_conformance_cases_are_this_gate() -> None:
         for r in rows
         if r["action"] in ("delete", "move_money", "publish_external", "change_access")
     ]
-    assert mandatory and all(r["needs_human"] for r in mandatory)
+    assert mandatory and not any(r["allowed"] for r in mandatory)
+    assert all(r["needs_human"] for r in mandatory if r["level"] >= 1)
+    assert all(r["blocked"] for r in mandatory if r["level"] == 0)
