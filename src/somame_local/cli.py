@@ -23,6 +23,12 @@
     # the web office, for everyone in the room, in a browser:
     somame-local --folder ~/books --role bookkeeper --serve
 
+    # your calendar (read a private iCal link; add events over CalDAV),
+    # and opening the applications listed in .somame/apps.json:
+    export SOMAME_CALDAV_USER=ama SOMAME_CALDAV_PASSWORD=app-password
+    somame-local --folder ~/office --calendar https://calendar.example/private.ics \
+                 --caldav https://caldav.example/ama/work/ --apps
+
 Your key is read from ``ANTHROPIC_API_KEY`` (or ``OPENAI_API_KEY`` for an
 OpenAI-compatible server that needs one). Type a request; when the
 specialist wants to change something, you are shown exactly what and
@@ -40,7 +46,9 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__, admin, channels, checks
+from .apps import Applications
 from .audit import AuditLog, TamperDetected
+from .calendars import Calendars
 from .cloud import Cloud, CloudError, Disconnected
 from .gate import Decision, SupervisionLevel
 from .model import DEFAULT_ANTHROPIC_MODEL, Anthropic, Model, ModelError, OpenAICompatible
@@ -69,6 +77,19 @@ def _ask_in_terminal(intent: Intent, decision: Decision) -> bool:
     except EOFError:
         return False
     return answer in ("y", "yes")
+
+
+def _calendars(args: argparse.Namespace, folder: Path) -> Calendars | None:
+    """The person's calendars, when they connected any."""
+    if not args.calendar and not args.caldav:
+        return None
+    return Calendars(
+        folder,
+        feeds=list(args.calendar),
+        caldav=args.caldav,
+        user=os.environ.get("SOMAME_CALDAV_USER", ""),
+        password=os.environ.get("SOMAME_CALDAV_PASSWORD", ""),
+    )
 
 
 def _notice(message: str) -> None:
@@ -110,6 +131,8 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
             cloud=cloud,
             notice=notice,
             context=lambda: holder["office"].context() if "office" in holder else "",
+            calendars=_calendars(args, folder),
+            apps=Applications(folder) if args.apps else None,
         )
 
     office = Office(make, store, token, folder=folder)
@@ -188,6 +211,22 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--allow-commands", action="store_true", help="Offer run_command.")
     parser.add_argument(
+        "--calendar",
+        action="append",
+        default=[c for c in os.environ.get("SOMAME_CALENDAR", "").split(",") if c.strip()],
+        help="An iCalendar address or file to read (repeatable). Read only.",
+    )
+    parser.add_argument(
+        "--caldav",
+        default=os.environ.get("SOMAME_CALDAV_URL", ""),
+        help="A CalDAV calendar to read and add to (SOMAME_CALDAV_USER, SOMAME_CALDAV_PASSWORD).",
+    )
+    parser.add_argument(
+        "--apps",
+        action="store_true",
+        help="Offer opening listed applications (.somame/apps.json), documents and web pages.",
+    )
+    parser.add_argument(
         "--model", default=os.environ.get("SOMAME_MODEL", ""), help="The model's name."
     )
     parser.add_argument(
@@ -263,6 +302,8 @@ def main(argv: list[str] | None = None) -> int:
             ask=_ask_in_terminal,
             cloud=cloud,
             notice=_notice,
+            calendars=_calendars(args, args.folder),
+            apps=Applications(args.folder) if args.apps else None,
         )
     except (ModelError, TamperDetected, CloudError, StoreError) as exc:
         print(str(exc), file=sys.stderr)

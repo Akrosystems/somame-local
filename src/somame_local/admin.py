@@ -3,6 +3,7 @@
     somame-local memory list|add TEXT|forget ID       --folder F
     somame-local routine list|add "weekdays 08:00" TEXT|remove ID --folder F
     somame-local skill list|add NAME FILE|remove NAME  --folder F
+    somame-local skill search [WORDS]|install NAME|update [--index URL] --folder F
     somame-local service install|uninstall|status      --folder F [office options]
     somame-local update
 
@@ -25,6 +26,7 @@ import urllib.request
 from pathlib import Path
 
 from . import __version__
+from .marketplace import Marketplace, MarketplaceError
 from .memory import Memory
 from .routines import Routines
 from .skills import SkillRefused, Skills
@@ -69,11 +71,18 @@ def routine(args: list[str], folder: Path) -> int:
     raise SystemExit('routine list | add "weekdays 08:00" TEXT | remove ID')
 
 
-def skill(args: list[str], folder: Path) -> int:
+def skill(args: list[str], folder: Path, index: str = "") -> int:
     store = Skills(folder)
     if not args or args[0] == "list":
-        print("\n".join(store.names()) or "No skills.")
+        versions = Marketplace(index).installed(store) if store.names() else {}
+        lines = [
+            name + (f"  (marketplace {versions[name]})" if name in versions else "")
+            for name in store.names()
+        ]
+        print("\n".join(lines) or "No skills.")
         return 0
+    if args[0] in ("search", "install", "update"):
+        return market(args, store, index)
     if args[0] == "add" and len(args) == 3:
         try:
             notes = store.add(args[1], Path(args[2]).read_text(encoding="utf-8"))
@@ -84,7 +93,44 @@ def skill(args: list[str], folder: Path) -> int:
         return 0
     if args[0] == "remove" and len(args) == 2:
         return 0 if store.remove(args[1]) else 1
-    raise SystemExit("skill list | add NAME FILE | remove NAME")
+    raise SystemExit(
+        "skill list | add NAME FILE | remove NAME | search [WORDS] | install NAME | update"
+    )
+
+
+def market(args: list[str], store: Skills, index: str) -> int:
+    """Skills from a marketplace: pinned, scanned, recorded."""
+    place = Marketplace(index)
+    try:
+        if args[0] == "search":
+            have = place.installed(store)
+            found = place.search(" ".join(args[1:]))
+            for listing in found:
+                mark = f"  [installed {have[listing.name]}]" if listing.name in have else ""
+                print(f"{listing.name:<24} {listing.version:<8} {listing.summary}{mark}")
+            if not found:
+                print("Nothing in the marketplace matches.")
+            return 0
+        if args[0] == "install" and len(args) == 2:
+            listing, notes = place.install(store, args[1])
+            print(
+                f"Installed {listing.title} {listing.version}: checksum matched, scanner passed."
+                + "".join(f"\n  note: {n}" for n in notes)
+            )
+            return 0
+        if args[0] == "update":
+            pending = place.updates(store)
+            if not pending:
+                print("Every marketplace skill is up to date.")
+                return 0
+            for listing, current in pending:
+                place.install(store, listing.name)
+                print(f"Updated {listing.name}: {current} to {listing.version}.")
+            return 0
+    except MarketplaceError as exc:
+        print(exc, file=sys.stderr)
+        return 1
+    raise SystemExit("skill search [WORDS] | install NAME | update")
 
 
 def service_files(folder: Path, office_args: list[str], system: str) -> tuple[Path, str]:
@@ -209,6 +255,7 @@ def main(argv: list[str]) -> int:
         rest, office_args = rest[:cut], rest[cut + 1 :]
     parser = argparse.ArgumentParser(prog=f"somame-local {command}")
     parser.add_argument("--folder", default=".")
+    parser.add_argument("--index", default="", help="Another marketplace's index.json.")
     parser.add_argument("words", nargs="*")
     parsed = parser.parse_args(rest)
     folder = _folder(parsed.folder)
@@ -218,7 +265,7 @@ def main(argv: list[str]) -> int:
         if command == "routine":
             return routine(parsed.words, folder)
         if command == "skill":
-            return skill(parsed.words, folder)
+            return skill(parsed.words, folder, parsed.index)
         return service(parsed.words, folder, office_args)
     except ValueError as exc:
         print(exc, file=sys.stderr)

@@ -4,6 +4,30 @@ All notable changes to Somame Local (called Somame Core before 0.2.0). The
 mandatory escalation set has not changed in any release and will not shrink
 in any release.
 
+## Unreleased
+
+### Added
+
+- **Your calendar.** `--calendar` reads iCalendar links or files and
+  `--caldav` reads and adds to a CalDAV calendar (credentials from
+  `SOMAME_CALDAV_USER` and `SOMAME_CALDAV_PASSWORD`). `calendar_agenda` is a
+  read; `calendar_add` is a reversible write whose undo removes exactly the
+  event it added. Without CalDAV an event is an `.ics` file in the folder.
+  Repeating events are expanded. No invitations are sent.
+- **Opening applications, documents and web pages** (`--apps`). Only the
+  applications listed in `.somame/apps.json`, started without a shell; only
+  documents inside the folder, never a file that would run; only `http`
+  and `https` pages, which ask every time at every level.
+- **A skill marketplace.** `somame-local skill search`, `install` and
+  `update`, and the same from the office page. Eight skills ship in the
+  package. Each is pinned to its SHA-256 in the index and read by the skill
+  scanner before it is installed; a changed file or a blocked skill is
+  refused. Another marketplace is an `index.json` used with `--index` or
+  `SOMAME_MARKETPLACE`.
+- Skills may declare the tools they use in front matter
+  (`declared_tools: [calendar]`), and the scanner takes the declaration
+  into account.
+
 ## 0.3.0
 
 ### Added

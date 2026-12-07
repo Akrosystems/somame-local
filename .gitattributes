@@ -5,3 +5,5 @@
 *.png binary
 *.webp binary
 *.ico binary
+# Marketplace skills are pinned by SHA-256: their bytes must not change on checkout.
+src/somame_local/market/** -text

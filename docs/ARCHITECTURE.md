@@ -100,10 +100,12 @@ contract, enforced by the tests written against the protocol:
 | Back retrieval with a real vector store | Implement `RetrievalIndex` |
 | Keep the audit chain in your database | `AuditEvent.chained()` + `somame-local verify` |
 | Add new action classes | Add the enum member and tests; `MANDATORY_ESCALATIONS` changes are review-gated by CI |
+| Give the specialist a new kind of tool | A class with the tool functions and a `tools()` list, as `calendars.Calendars` and `apps.Applications` do, plus the schemas the model is shown; `session.Specialist` adds them to the runner, so every call goes through the gate |
+| Publish skills for others | An `index.json` listing each skill file with its SHA-256 (`marketplace.pin` writes them); installs check the pin, then the scanner |
 
 ## Testing
 
-The suite (~140 tests) needs no database and no network, on purpose: the
+The suite (199 tests) needs no database and no network, on purpose: the
 library that decides what needs a human must be testable everywhere it
 might run. CI additionally asserts the escalation set has not shrunk and
 that `gate.py` stays free of configuration imports.

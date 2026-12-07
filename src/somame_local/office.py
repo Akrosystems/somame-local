@@ -33,6 +33,7 @@ from urllib.parse import parse_qs, urlsplit
 
 from .cloud import Disconnected
 from .gate import Decision
+from .marketplace import Marketplace, MarketplaceError
 from .memory import Memory
 from .model import ModelError
 from .routines import Routines
@@ -356,6 +357,15 @@ def _handler(office: Office) -> type[BaseHTTPRequestHandler]:
                 self._json(HTTPStatus.OK, office.routines.items() if office.routines else [])
             elif parts.path == "/api/skills":
                 self._json(HTTPStatus.OK, office.skills.names() if office.skills else [])
+            elif parts.path == "/api/marketplace" and office.skills is not None:
+                place = Marketplace()
+                try:
+                    have = place.installed(office.skills)
+                    found = place.search((query.get("q") or [""])[0])
+                except MarketplaceError as exc:
+                    self._json(HTTPStatus.BAD_GATEWAY, {"detail": str(exc)})
+                    return
+                self._json(HTTPStatus.OK, [item.shown(have.get(item.name)) for item in found])
             else:
                 self._json(HTTPStatus.NOT_FOUND, {"detail": "Not here."})
 
@@ -425,6 +435,19 @@ def _handler(office: Office) -> type[BaseHTTPRequestHandler]:
                         self._json(HTTPStatus.OK if done else HTTPStatus.NOT_FOUND, {"done": done})
                 except ValueError as exc:
                     self._json(HTTPStatus.BAD_REQUEST, {"detail": str(exc)})
+                return
+            if path == "/api/marketplace/install" and office.skills is not None:
+                try:
+                    listing, notes = Marketplace().install(
+                        office.skills, str(body.get("name") or "")
+                    )
+                except MarketplaceError as exc:
+                    self._json(HTTPStatus.BAD_REQUEST, {"detail": str(exc)})
+                    return
+                self._json(
+                    HTTPStatus.CREATED,
+                    {"installed": listing.name, "version": listing.version, "notes": notes},
+                )
                 return
             if path == "/api/skills" and office.skills is not None:
                 try:
@@ -505,6 +528,12 @@ PAGE = """<!doctype html>
       <ol id="routines" class="list"></ol>
       <form id="routine"><input id="when" placeholder="weekdays 08:00">
       <input id="what" placeholder="What it should do then"><button type="submit" class="quiet">Add</button></form>
+    </details>
+    <details><summary>Skills</summary>
+      <ol id="skills" class="list"></ol>
+      <form id="market"><input id="find" placeholder="Find a skill in the marketplace">
+      <button type="submit" class="quiet">Search</button></form>
+      <ol id="found" class="list"></ol>
     </details>
     <details><summary>Audit log</summary><ol id="audit" class="audit"></ol></details>
   </section>
@@ -623,6 +652,27 @@ SCRIPT = r"""(() => {
       li.append(b); routines.append(li);
     }
   }
+  async function skills() {
+    const list = $('skills'); list.replaceChildren();
+    for (const name of await api('/api/skills')) list.append(el('li', '', name));
+  }
+  async function market() {
+    const found = $('found'); found.replaceChildren();
+    for (const s of await api('/api/marketplace?q=' + encodeURIComponent($('find').value))) {
+      const li = el('li', '', s.title + ' ' + s.version + ': ' + s.summary + ' ');
+      if (s.installed) { li.append(el('span', 'faint', '(installed)')); }
+      else {
+        const b = el('button', 'quiet', 'Install');
+        b.onclick = async () => {
+          try { await api('/api/marketplace/install', { name: s.name, by: who() || 'you' }); } catch (e) { alert(e.message); }
+          skills(); market();
+        };
+        li.append(b);
+      }
+      found.append(li);
+    }
+  }
+  $('market').onsubmit = (event) => { event.preventDefault(); market().catch((e) => alert(e.message)); };
   $('remember').onsubmit = async (event) => {
     event.preventDefault();
     try { await api('/api/memory', { text: $('note').value, by: who() || 'you' }); $('note').value = ''; } catch (e) { alert(e.message); }
@@ -657,6 +707,7 @@ SCRIPT = r"""(() => {
   };
   refresh();
   lists().catch(() => {});
+  skills().catch(() => {});
   setInterval(() => refresh().catch(() => {}), 2500);
 })();
 """

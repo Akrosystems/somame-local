@@ -16,10 +16,15 @@ from __future__ import annotations
 
 import json
 from collections.abc import Callable
+from datetime import date
 from pathlib import Path
 from typing import Any
 
+from . import apps as apps_module
+from . import calendars as calendars_module
+from .apps import Applications
 from .audit import AuditLog
+from .calendars import Calendars
 from .cloud import Cloud, CloudError, Disconnected
 from .gate import Decision, SupervisionLevel
 from .model import Model, ToolSpec, Turn
@@ -68,6 +73,8 @@ class Specialist:
         cloud: Cloud | None = None,
         notice: Callable[[str], None] = lambda message: None,
         context: Callable[[], str] | None = None,
+        calendars: Calendars | None = None,
+        apps: Applications | None = None,
     ) -> None:
         self.model = model
         self.role, self.standard = role, standard
@@ -97,17 +104,37 @@ class Specialist:
                 self.level = SupervisionLevel(policy.max_level)
         self.audit_path = self.workspace.folder / PRIVATE / "audit.jsonl"
         log = self._load_log()
+        tools = self.workspace.tools(commands=commands)
+        schemas = dict(SCHEMAS)
+        if calendars is not None:
+            tools += calendars.tools()
+            schemas.update(calendars_module.SCHEMAS)
+        if apps is not None:
+            tools += apps.tools()
+            schemas.update(apps_module.SCHEMAS)
         self.runner = Runner(
             f"local:{role}",
             self.level,
-            self.workspace.tools(commands=commands),
+            tools,
             approver=self._approver,
             log=log,
         )
         self.specs = [
-            ToolSpec(t.name, t.description, SCHEMAS[t.name]) for t in self.runner.tools.values()
+            ToolSpec(t.name, t.description, schemas[t.name]) for t in self.runner.tools.values()
         ]
         self.system = system_prompt(role, standard, self.workspace.folder, self.level)
+        if calendars is not None:
+            self.system += (
+                " You can read the person's calendar and add events to it "
+                f"({calendars.writes_to}); adding never sends invitations. Today is "
+                + date.today().isoformat()
+                + "."
+            )
+        if apps is not None:
+            self.system += (
+                " You can open the applications the person listed, documents in the folder "
+                "and web pages, each with their approval where the level asks for it."
+            )
         self.turns: list[Turn] = []
         self.outcomes: list[Any] = []
         # Anything logged while the workspace could not be reached goes now.
@@ -173,7 +200,14 @@ class Specialist:
                 return reply.text
             results = []
             for call in reply.calls:
-                target = str(call.args.get("path") or call.args.get("command") or "")
+                target = str(
+                    call.args.get("path")
+                    or call.args.get("command")
+                    or call.args.get("url")
+                    or call.args.get("name")
+                    or call.args.get("title")
+                    or ""
+                )
                 if call.name not in self.runner.tools:
                     results.append(
                         {

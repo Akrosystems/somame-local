@@ -57,6 +57,9 @@ The name is from the Ghanaian *"soma me"*: "send me".
   edited by hand stops the specialist from starting.
 - It works *to* the standard you name and is told it does not hold that
   qualification.
+- With `--calendar` or `--caldav` it reads your calendar freely and adds
+  events with your approval (see below); with `--apps` it opens the
+  applications you list, documents in the folder and web pages.
 
 ## The web office: one specialist for everyone in the room
 
@@ -88,6 +91,8 @@ The office does more than answer the request in front of it:
 somame-local memory add "Invoices go out on the 25th" --folder ~/books
 somame-local routine add "weekdays 08:00" "List what came in overnight" --folder ~/books
 somame-local skill add month-end ./month-end.md --folder ~/books   # scanned first
+somame-local skill search invoices --folder ~/books                 # the skill marketplace
+somame-local skill install invoice-follow-up --folder ~/books       # pinned, then scanned
 somame-local service install --folder ~/books -- --role bookkeeper  # starts at login
 somame-local desktop --folder ~/books                                # the office in a window
 somame-local update                                                  # is there a newer release?
@@ -99,6 +104,30 @@ somame-local update                                                  # is there 
   once when the office starts again.
 - **Skills** are refused if the scanner finds injection, exfiltration,
   destruction or evasion, the same rule Somame Cloud uses.
+- **The skill marketplace** ships inside the package (eight skills to begin
+  with: invoice follow-up, meeting minutes, month-end checklist, weekly
+  plan, quote comparison, customer reply, contract first read, CSV tidy),
+  so `skill search` works offline. Each skill is pinned to the SHA-256 of
+  its text: a file that changed after it was listed is refused, then the
+  scanner reads it like any other skill. `skill update` installs newer
+  versions. A company can publish its own: an `index.json` on a web
+  address or a disk, used with `--index` or `SOMAME_MARKETPLACE`. The
+  office page searches and installs too.
+- **Your calendar.** `--calendar` reads an iCalendar link or file (the
+  private iCal address Google Calendar, Outlook or Apple Calendar gives);
+  `--caldav` reads and adds to a CalDAV calendar (Fastmail, iCloud,
+  Nextcloud), with `SOMAME_CALDAV_USER` and `SOMAME_CALDAV_PASSWORD` in the
+  environment. Reading needs no approval; adding is a reversible write, so
+  at level 1 it asks you first, and its undo removes exactly that event.
+  Without CalDAV an added event is an `.ics` file in the folder that your
+  calendar opens. No invitations are ever sent. Repeating events are
+  expanded (daily, weekly by weekday, monthly, yearly, with exceptions).
+- **Opening things** (`--apps`): applications listed in
+  `.somame/apps.json` (`{"Spreadsheet": ["libreoffice", "--calc"]}`),
+  started without a shell; documents in the folder, but never a file that
+  would run (a script, a program, a shortcut); and `http`/`https` pages,
+  which ask you every time, because a page opens with your sign-ins.
+  Driving an application further is `run_command`, which always asks.
 - **A desktop window**: `somame-local desktop` shows the conversation, asks
   about waiting approvals with Approve and Decline, takes new requests, and
   opens the web office. It is Tk, part of Python, on Windows, macOS and
@@ -336,6 +365,11 @@ src/somame_local/
   office.py       the web office: the same specialist in a browser
   desktop.py      somame-local desktop: the office in a native window
   channels.py     Telegram, Slack, Discord, WhatsApp and email, both ways
+  calendars.py    iCalendar feeds and CalDAV: read, and add with approval
+  apps.py         open listed applications, documents and web pages
+  skills.py       skills, scanned before they are added and on every use
+  marketplace.py  skills from a marketplace: pinned, scanned, recorded
+  market/         the bundled marketplace: index.json and its skills
   store.py        the office's conversation and approvals: SQLite or PostgreSQL
   roles.py        the workspace's catalogue, kept on this machine
   cli.py          somame-local in the terminal
@@ -343,7 +377,7 @@ install/
   raspberry-pi.sh the web office as a service on a Pi or any Debian machine
 ports/micropython/
   somame_gate.py  the gate on a microcontroller, decided exactly as gate.py decides
-tests/            181 tests: no network beyond localhost; PostgreSQL when given one
+tests/            199 tests: no network beyond localhost; PostgreSQL when given one
 docs/
   ARCHITECTURE.md how the modules fit together
 .github/
@@ -374,7 +408,7 @@ No runtime dependencies, on purpose.
 
 ## Status
 
-`0.2.0`; see [CHANGELOG.md](CHANGELOG.md). The interfaces
+`0.3.0`, with unreleased additions; see [CHANGELOG.md](CHANGELOG.md). The interfaces
 in `gate` and `provenance` are the ones we consider settled; `runtime` and
 `retrieval` may still move. Breaking changes will go through a major
 version, and the mandatory escalation set will not shrink in any version.
