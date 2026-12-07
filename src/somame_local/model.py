@@ -13,6 +13,7 @@ the rest of somame-local never depends on a vendor's format.
 from __future__ import annotations
 
 import json
+import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
@@ -54,21 +55,48 @@ class Model(Protocol):
     def complete(self, system: str, turns: list[Turn], tools: list[ToolSpec]) -> Reply: ...
 
 
-def _post(url: str, body: dict[str, Any], headers: dict[str, str], timeout: float = 300) -> Any:
-    request = urllib.request.Request(
-        url,
-        data=json.dumps(body).encode(),
-        headers={"content-type": "application/json", **headers},
-        method="POST",
-    )
+#: Answers that mean "not now" rather than "no": a rate limit, an overloaded
+#: or briefly unavailable service. They are asked again after a wait.
+RETRY_STATUSES = frozenset({429, 500, 502, 503, 504, 529})
+#: Seconds to wait before each further attempt (a Retry-After header wins).
+RETRY_WAITS: tuple[float, ...] = (2.0, 6.0, 15.0)
+MAX_WAIT = 60.0
+
+
+def _wait(exc: urllib.error.HTTPError, default: float) -> float:
+    given = exc.headers.get("Retry-After") if exc.headers else None
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return json.loads(response.read())
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode(errors="replace")[:300]
-        raise ModelError(f"The model refused ({exc.code}): {detail}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise ModelError(f"The model could not be reached: {exc}") from exc
+        return min(MAX_WAIT, max(0.0, float(given))) if given else default
+    except ValueError:
+        return default
+
+
+def _post(url: str, body: dict[str, Any], headers: dict[str, str], timeout: float = 300) -> Any:
+    data = json.dumps(body).encode()
+    for attempt in range(len(RETRY_WAITS) + 1):
+        request = urllib.request.Request(
+            url,
+            data=data,
+            headers={"content-type": "application/json", **headers},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read())
+        except urllib.error.HTTPError as exc:
+            detail = exc.read().decode(errors="replace")[:300]
+            if exc.code in RETRY_STATUSES and attempt < len(RETRY_WAITS):
+                time.sleep(_wait(exc, RETRY_WAITS[attempt]))
+                continue
+            if exc.code == 429:
+                raise ModelError(
+                    "The model's service is limiting requests (429) and still was after "
+                    f"{len(RETRY_WAITS)} tries. Wait a minute and ask again: {detail}"
+                ) from exc
+            raise ModelError(f"The model refused ({exc.code}): {detail}") from exc
+        except (urllib.error.URLError, TimeoutError) as exc:
+            raise ModelError(f"The model could not be reached: {exc}") from exc
+    raise ModelError("The model could not be reached.")  # pragma: no cover - the loop returns
 
 
 class Anthropic:

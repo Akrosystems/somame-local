@@ -21,6 +21,7 @@ import sys
 import urllib.error
 import urllib.request
 import webbrowser
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -130,7 +131,22 @@ def office_address(folder: Path, host: str, port: int) -> tuple[str, str]:
     return f"http://{host}:{port}", token_file.read_text(encoding="utf-8").strip()
 
 
-def run(client: OfficeClient, web_url: str) -> int:  # pragma: no cover - needs a display
+def set_icon(window: Any) -> None:  # pragma: no cover - needs a display
+    """Somame's mark on a window, on Windows (elsewhere the system decides)."""
+    icon = Path(__file__).parent / "assets" / "somame.ico"
+    if sys.platform == "win32" and icon.exists():
+        import contextlib
+
+        with contextlib.suppress(Exception):
+            window.iconbitmap(default=str(icon))
+
+
+def run(
+    client: OfficeClient,
+    web_url: str,
+    actions: Sequence[tuple[str, Callable[[Any], None]]] = (),
+) -> int:  # pragma: no cover - needs a display
+    """The window. ``actions`` are extra buttons, each given the window."""
     import tkinter as tk
     from tkinter import messagebox, ttk
 
@@ -147,6 +163,7 @@ def run(client: OfficeClient, web_url: str) -> int:  # pragma: no cover - needs 
     root.title("Somame Local")
     root.geometry("860x560")
     root.minsize(560, 380)
+    set_icon(root)
 
     top = ttk.Frame(root, padding=8)
     top.pack(fill="x")
@@ -155,6 +172,12 @@ def run(client: OfficeClient, web_url: str) -> int:  # pragma: no cover - needs 
     ttk.Button(top, text="Open the web office", command=lambda: webbrowser.open(web_url)).pack(
         side="right"
     )
+
+    def on_window(act: Callable[[Any], None]) -> Callable[[], None]:
+        return lambda: act(root)
+
+    for name, action in actions:
+        ttk.Button(top, text=name, command=on_window(action)).pack(side="right", padx=(0, 6))
 
     panes = ttk.PanedWindow(root, orient="horizontal")
     panes.pack(fill="both", expand=True, padx=8)

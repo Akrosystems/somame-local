@@ -42,6 +42,8 @@ import json
 import os
 import sys
 import threading
+from dataclasses import dataclass
+from http.server import ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
@@ -57,7 +59,7 @@ from .roles import find as find_role
 from .roles import keep as keep_roles
 from .runtime import Intent
 from .session import Specialist
-from .store import StoreError, open_store
+from .store import Store, StoreError, open_store
 from .workspace import PRIVATE
 
 
@@ -112,7 +114,38 @@ def _download_roles(args: argparse.Namespace) -> int:
     return 0
 
 
-def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | None) -> int:
+@dataclass
+class RunningOffice:
+    """An office listening on its port, and how to stop it."""
+
+    server: ThreadingHTTPServer
+    office: Office
+    store: Store
+    stop: threading.Event
+    token: str
+    url: str
+
+    def close(self) -> None:
+        self.stop.set()
+        self.server.shutdown()
+        self.server.server_close()
+        self.office.close()
+        self.store.close()
+
+
+def start_office(
+    args: argparse.Namespace,
+    role: str,
+    standard: str,
+    cloud: Cloud | None,
+    *,
+    say: Any = print,
+) -> RunningOffice:
+    """Build the office and bind its port; the caller runs ``serve_forever``.
+
+    Raises ``ModelError`` when the model cannot be used and ``OSError`` when
+    the port is taken.
+    """
     folder = args.folder.resolve()
     store = open_store(args.database, folder, folder.name)
     token = office_token(folder)
@@ -135,7 +168,11 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
             apps=Applications(folder) if args.apps else None,
         )
 
-    office = Office(make, store, token, folder=folder)
+    try:
+        office = Office(make, store, token, folder=folder)
+    except BaseException:
+        store.close()
+        raise
     holder["office"] = office
     stop = threading.Event()
     for channel in channels.from_environment(dict(os.environ), office.request, office.answer):
@@ -144,30 +181,40 @@ def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | No
             office.webhooks[channel.route] = channel.handle
         if hasattr(channel, "run"):
             threading.Thread(target=channel.run, args=(stop,), daemon=True).start()
-        print(f"  Listening on {type(channel).__name__}.")
+        say(f"  Listening on {type(channel).__name__}.")
     try:
         server = serve(office, args.host, args.port)
+    except OSError:
+        stop.set()
+        office.close()
+        store.close()
+        raise
+    shown = "127.0.0.1" if args.host in ("0.0.0.0", "::", "") else args.host
+    url = f"http://{shown}:{server.server_address[1]}"
+    return RunningOffice(server, office, store, stop, token, url)
+
+
+def _serve(args: argparse.Namespace, role: str, standard: str, cloud: Cloud | None) -> int:
+    try:
+        running = start_office(args, role, standard, cloud)
     except OSError as exc:
         print(f"Could not listen on {args.host}:{args.port}: {exc}", file=sys.stderr)
         return 2
-    shown = "127.0.0.1" if args.host in ("0.0.0.0", "::", "") else args.host
-    print(
-        f"The {role}'s office is open at http://{shown}:{server.server_address[1]}/?token={token}"
-    )
+    print(f"The {role}'s office is open at {running.url}/?token={running.token}")
     if args.host not in ("127.0.0.1", "localhost", "::1"):
         print(
             "  It listens beyond this machine. Anyone with the link can use it: share it only "
             "inside your network, and put it behind HTTPS before it leaves the building."
         )
     try:
-        server.serve_forever()
+        running.server.serve_forever()
     except KeyboardInterrupt:
         print()
     finally:
-        stop.set()
-        server.server_close()
-        office.close()
-        store.close()
+        running.stop.set()
+        running.server.server_close()
+        running.office.close()
+        running.store.close()
     return 0
 
 

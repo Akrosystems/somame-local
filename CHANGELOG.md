@@ -4,6 +4,29 @@ All notable changes to Somame Local (called Somame Core before 0.2.0). The
 mandatory escalation set has not changed in any release and will not shrink
 in any release.
 
+## 0.4.0 (not yet released)
+
+### Added
+
+- **Somame Local as an application.** A Windows installer
+  (`Somame-Local-Setup-<version>.exe`, attached to each release) installs it
+  for the signed-in user without an administrator prompt, with Start menu
+  and desktop shortcuts and an uninstaller under Settings, Apps that leaves
+  office folders and settings in place. The first run asks for the folder,
+  role, supervision level and model (Anthropic, any OpenAI-compatible
+  service, or Ollama on the same computer), then opens the office in its
+  window, with *Settings* to change them and an option to open at sign-in.
+  `somame-local-app` opens the same window from a pip install.
+- The model key is sealed with Windows' per-user data protection (DPAPI);
+  on macOS and Linux it is kept in a settings file only the user can read.
+
+### Fixed
+
+- A model service that answers "too many requests" (429) or is briefly
+  unavailable (500, 502, 503, 504, 529) is asked again after a wait, up to
+  three times, honouring `Retry-After`; a request no longer fails on the
+  first rate limit. A refusal (400, 401, 403) is still reported at once.
+
 ## 0.3.0 (7 December 2026)
 
 ### Added

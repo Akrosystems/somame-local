@@ -80,8 +80,39 @@ jobs:
           name: standalone-${{ runner.os }}
           path: dist/somame-local-*
 
+  # The Windows installer: Somame Local as an application, with Start menu
+  # and desktop shortcuts and an entry under Settings > Apps.
+  installer:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install . pyinstaller==6.16.0
+      - name: The application
+        shell: bash
+        run: |
+          pyinstaller --noconfirm --windowed --name "Somame Local" \
+            --icon src/somame_local/assets/somame.ico --collect-data somame_local \
+            --hidden-import somame_local.app install/windows/launch.py
+      - name: The installer
+        shell: pwsh
+        run: |
+          choco install nsis -y --no-progress
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          & "${env:ProgramFiles(x86)}\NSIS\makensis.exe" "/DVERSION=$version" `
+            "/DSOURCE=$pwd\dist\Somame Local" "/DOUTFILE=$pwd\dist\Somame-Local-Setup-$version.exe" `
+            install\windows\installer.nsi
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: standalone-installer
+          path: dist/Somame-Local-Setup-*.exe
+
   attach:
-    needs: standalone
+    needs: [standalone, installer]
     runs-on: ubuntu-latest
     permissions:
       contents: write

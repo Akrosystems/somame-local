@@ -15,6 +15,21 @@ people. Somame Local is the free edition: one specialist that works in
 the hosted platform. No account, no server, nothing sent anywhere except to
 the model you configured.
 
+**On Windows, install the application:** download `Somame-Local-Setup.exe`
+from the [latest release](https://github.com/Akrosystems/somame-local/releases/latest)
+and run it. It installs for you alone (no administrator), adds Somame Local
+to the Start menu and the desktop, and lists it under Settings, Apps, where
+it uninstalls; your office folders and settings stay. The first time it
+opens, it asks for the folder the specialist works in, its role, its
+supervision level and its model: Claude with an Anthropic key, an
+OpenAI-compatible service (NVIDIA, OpenAI, Groq, LM Studio) or Ollama on the
+same computer. The key is sealed with Windows' own per-user protection.
+Then the office opens in its window; *Settings* changes any of it, and it
+can open itself when you sign in.
+
+**Anywhere with Python 3.11 or later**, from the terminal
+(`somame-local-app` opens the same application window):
+
 ```bash
 pip install somame-local
 export ANTHROPIC_API_KEY=...
@@ -369,15 +384,18 @@ src/somame_local/
   apps.py         open listed applications, documents and web pages
   skills.py       skills, scanned before they are added and on every use
   marketplace.py  skills from a marketplace: pinned, scanned, recorded
+  app.py          the application: first-run settings, the sealed key, the office window
+  assets/         the application's icon
   market/         the bundled marketplace: index.json and its skills
   store.py        the office's conversation and approvals: SQLite or PostgreSQL
   roles.py        the workspace's catalogue, kept on this machine
   cli.py          somame-local in the terminal
 install/
   raspberry-pi.sh the web office as a service on a Pi or any Debian machine
+  windows/        the Windows installer (NSIS) and the application's launcher
 ports/micropython/
   somame_gate.py  the gate on a microcontroller, decided exactly as gate.py decides
-tests/            199 tests: no network beyond localhost; PostgreSQL when given one
+tests/            208 tests: no network beyond localhost; PostgreSQL when given one
 docs/
   ARCHITECTURE.md how the modules fit together
 .github/
@@ -408,7 +426,7 @@ No runtime dependencies, on purpose.
 
 ## Status
 
-`0.3.0`; see [CHANGELOG.md](CHANGELOG.md). The interfaces
+`0.4.0`, not yet released (0.3.0 is on PyPI); see [CHANGELOG.md](CHANGELOG.md). The interfaces
 in `gate` and `provenance` are the ones we consider settled; `runtime` and
 `retrieval` may still move. Breaking changes will go through a major
 version, and the mandatory escalation set will not shrink in any version.
