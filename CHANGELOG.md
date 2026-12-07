@@ -4,7 +4,7 @@ All notable changes to Somame Local (called Somame Core before 0.2.0). The
 mandatory escalation set has not changed in any release and will not shrink
 in any release.
 
-## Unreleased
+## 0.3.0 (7 December 2026)
 
 ### Added
 
@@ -27,11 +27,6 @@ in any release.
 - Skills may declare the tools they use in front matter
   (`declared_tools: [calendar]`), and the scanner takes the declaration
   into account.
-
-## 0.3.0
-
-### Added
-
 - **Memory you can see and edit.** `.somame/memory.json` holds what the
   specialist was asked to remember; every request starts with it. Change or
   forget any note from the office page or `somame-local memory`.

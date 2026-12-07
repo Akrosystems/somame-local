@@ -408,7 +408,7 @@ No runtime dependencies, on purpose.
 
 ## Status
 
-`0.3.0`, with unreleased additions; see [CHANGELOG.md](CHANGELOG.md). The interfaces
+`0.3.0`; see [CHANGELOG.md](CHANGELOG.md). The interfaces
 in `gate` and `provenance` are the ones we consider settled; `runtime` and
 `retrieval` may still move. Breaking changes will go through a major
 version, and the mandatory escalation set will not shrink in any version.
